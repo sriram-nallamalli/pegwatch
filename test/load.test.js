@@ -50,7 +50,9 @@ test("daily note says only what the rows show", async () => {
   assert.match(note, /0 of 2 scored USD stablecoins stayed within ±0.5%/);
   assert.match(note, /Weakest: USDe \(score 21\), traded at 1\.0537 on 9 Dec, 14:00 UTC, 43 of 60 traded hours off peg\./);
   assert.match(note, /Deepest DEX liquidity: PYUSD at \$15\.7M\./);
-  assert.match(note, /Not scored \(too little trading or no trusted pool\): USDC, USDT, USDG, USD1, USDS\./);
+  assert.match(note, /Not scored \(too little trading or no trusted pool\): USDT, USDG, USD1, USDS\./);
+  // The fixture has no pool list for USDC, so its row failed to load rather than being thin.
+  assert.match(note, /Not loaded this time \(data source busy\): USDC\./);
   assert.match(lines.at(-1), /CoinGecko/);
   assert.ok(note.length < 1000, "fits in a newsletter blurb");
 });

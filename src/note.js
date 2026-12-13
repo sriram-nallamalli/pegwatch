@@ -51,8 +51,11 @@ export function buildNote(rows, at = Date.now()) {
     lines.push(`Biggest gap to the global price: ${gaps[0].r.symbol}, ${pct(gaps[0].gap / gaps[0].r.globalPrice)} on Solana DEXs.`);
   }
 
-  const unscored = rows.filter((r) => r.score === null).map((r) => r.symbol);
+  const failed = (r) => (r.errors ?? []).some((e) => /^(Pool list|Price history) failed/.test(e));
+  const unscored = rows.filter((r) => r.score === null && !failed(r)).map((r) => r.symbol);
+  const unloaded = rows.filter((r) => r.score === null && failed(r)).map((r) => r.symbol);
   if (unscored.length) lines.push(`Not scored (too little trading or no trusted pool): ${unscored.join(", ")}.`);
+  if (unloaded.length) lines.push(`Not loaded this time (data source busy): ${unloaded.join(", ")}.`);
   lines.push("Data: CoinGecko API, Solana RPC. Made with Peg Watch.");
   return lines.join("\n");
 }
