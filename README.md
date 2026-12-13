@@ -7,7 +7,7 @@ Live demo: https://sriram-nallamalli.github.io/pegwatch/ · Video (about 80 seco
 Built for the Coingecko x Superteam "Long Tail" hackathon, Analytics, Data & Media track.
 
 ![Board](docs/screenshot-board.png)
-![Details and note](docs/screenshot-note.png)
+![Today's note](docs/screenshot-note.png)
 
 ## What it finds
 
