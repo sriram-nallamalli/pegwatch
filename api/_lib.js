@@ -8,7 +8,7 @@ const ADDR = new RegExp(`^${B58}$`);
 // Each allowed path lists the query keys it takes and how to check each value.
 const CG_ROUTES = [
   { re: new RegExp(`^onchain/networks/solana/tokens/multi/${B58}(,${B58}){0,29}$`), query: { include: /^top_pools$/ }, cache: 60 },
-  { re: new RegExp(`^onchain/networks/solana/tokens/${B58}/pools$`), query: { page: /^[1-3]$/ }, cache: 300 },
+  { re: new RegExp(`^onchain/networks/solana/tokens/${B58}/pools$`), query: { page: /^[1-3]$/, sort: /^(h24_volume_usd_desc|h24_tx_count_desc)$/ }, cache: 300 },
   {
     re: new RegExp(`^onchain/networks/solana/pools/${B58}/ohlcv/hour$`),
     query: { aggregate: /^(1|4|12)$/, limit: /^([1-9]\d{0,2}|1000)$/, token: ADDR, currency: /^(usd|token)$/ },

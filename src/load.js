@@ -14,7 +14,7 @@ export async function loadRow(api, stable, token, now) {
   if (!pick.pool) {
     // The token's top pools all failed the checks, so look further down its pool list.
     try {
-      const more = readPools(await api.cg(`onchain/networks/solana/tokens/${stable.mint}/pools`, {}));
+      const more = readPools(await api.cg(`onchain/networks/solana/tokens/${stable.mint}/pools`, { sort: "h24_volume_usd_desc" }));
       const seen = new Set(token.pools.map((p) => p.address));
       pick = choosePool(more.filter((p) => !seen.has(p.address)), stable.mint, token.reserveUsd, now);
       row.rejected = row.rejected.concat(pick.rejected);
