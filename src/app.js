@@ -8,7 +8,10 @@ export function httpApi(fetchFn = globalThis.fetch.bind(globalThis)) {
   const check = async (r) => {
     if (!r.ok) {
       let msg = `HTTP ${r.status}`;
-      try { msg = (await r.json()).error ?? msg; } catch {}
+      try {
+        const e = (await r.json()).error;
+        msg = typeof e === "string" ? e : e?.message ?? msg;
+      } catch {}
       throw new Error(msg);
     }
     return r.json();
@@ -75,7 +78,7 @@ function rowEl(d, r, origin) {
   if (t?.supply && r.supplyOnChain) info.push(`Supply read from Solana: ${usd(r.supplyOnChain).replace("$", "")} tokens.`);
   for (const e of r.errors) info.push(e + ".");
   info.push(`Badge for your site: <iframe src="${origin}/embed.html?mint=${r.mint}" width="320" height="120" style="border:0"></iframe>`);
-  for (const line of info) details.append(el(d, "p", { text: line }));
+  details.append(el(d, "div", { class: "more-body" }, ...info.map((line) => el(d, "p", { text: line }))));
 
   return el(
     d,
@@ -99,7 +102,8 @@ export async function start(d, w, { api = httpApi(), now = () => Date.now() } = 
   const status = d.getElementById("status");
   const body = d.getElementById("rows");
   const noteBox = d.getElementById("note");
-  const origin = w.location.origin;
+  // Base of this page, so the badge link works under a subpath like /pegwatch/.
+  const origin = new URL(".", w.location.href).href.replace(/\/$/, "");
 
   async function run() {
     status.textContent = "Reading prices…";
