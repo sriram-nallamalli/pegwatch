@@ -110,7 +110,10 @@ export async function start(d, w, { api = httpApi(), now = () => Date.now() } = 
     status.className = "status";
     try {
       const at = now();
-      const { rows } = await loadBoard(api, { now: at });
+      const onProgress = (done, total) => {
+        status.textContent = `Reading prices… ${done} of ${total} coins. The free data source allows about 30 calls a minute, so this takes around half a minute.`;
+      };
+      const { rows } = await loadBoard(api, { now: at, onProgress });
       body.replaceChildren(...sortRows(rows).map((r) => rowEl(d, r, origin)));
       const scored = rows.filter((r) => r.score !== null);
       d.getElementById("k-scored").textContent = `${scored.length} of ${rows.length}`;

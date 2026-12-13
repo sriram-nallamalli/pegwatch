@@ -53,10 +53,16 @@ export async function loadRow(api, stable, token, now) {
   return row;
 }
 
-export async function loadBoard(api, { now = Date.now(), stables = STABLES } = {}) {
+export async function loadBoard(api, { now = Date.now(), stables = STABLES, onProgress = () => {} } = {}) {
   const mints = stables.map((s) => s.mint).join(",");
   const tokens = readTokens(await api.cg(`onchain/networks/solana/tokens/multi/${mints}`, { include: "top_pools" }));
-  const rows = await Promise.all(stables.map((s) => loadRow(api, s, tokens[s.mint], now)));
+  let done = 0;
+  onProgress(done, stables.length);
+  const rows = await Promise.all(stables.map(async (s) => {
+    const row = await loadRow(api, s, tokens[s.mint], now);
+    onProgress(++done, stables.length);
+    return row;
+  }));
 
   // Global price across all venues, to compare with the Solana DEX price.
   const ids = [...new Set(rows.map((r) => r.token?.coingeckoId).filter(Boolean))];
