@@ -1,3 +1,4 @@
+import "./direct.js";
 // Page logic. DOM only; the maths lives in peg.js, the fetching in load.js.
 import { STABLES, BAND, MIN_VOLUME, readTokens, sparkPath, sparkY, pct, usd } from "./peg.js";
 import { loadBoard, loadRow, sortRows } from "./load.js";
