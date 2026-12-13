@@ -2,7 +2,7 @@
 
 **Is every Solana stablecoin holding its dollar?** Peg Watch scores seven USD stablecoins on Solana from their last 7 days of hourly DEX prices, explains each score, and writes a short daily note you can paste into a post or newsletter.
 
-Live demo: `<add your Vercel link>` · Video: `<add your video link>`
+Live demo: https://sriram-nallamalli.github.io/pegwatch/ · Video (about 80 seconds): https://sriram-nallamalli.github.io/pegwatch/docs/demo.mp4
 
 Built for the Coingecko x Superteam "Long Tail" hackathon, Analytics, Data & Media track.
 
