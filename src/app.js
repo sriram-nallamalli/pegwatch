@@ -98,12 +98,44 @@ function rowEl(d, r, origin) {
   );
 }
 
-export async function start(d, w, { api = httpApi(), now = () => Date.now() } = {}) {
+// A GitHub Action reads the board every hour and saves it to data/board.json,
+// so the page opens at once without spending the visitor's data allowance.
+export const SNAPSHOT_MAX_AGE = 3 * 3600 * 1000;
+export async function readSnapshot(w, now = Date.now()) {
+  try {
+    const r = await w.fetch(new URL("data/board.json", w.location.href).href, { cache: "no-cache" });
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!Array.isArray(j?.rows) || !Number.isFinite(j?.at) || now - j.at > SNAPSHOT_MAX_AGE) return null;
+    return j;
+  } catch {
+    return null;
+  }
+}
+
+export async function start(d, w, { api = httpApi(), now = () => Date.now(), loadSnapshot = () => readSnapshot(w) } = {}) {
   const status = d.getElementById("status");
   const body = d.getElementById("rows");
   const noteBox = d.getElementById("note");
   // Base of this page, so the badge link works under a subpath like /pegwatch/.
   const origin = new URL(".", w.location.href).href.replace(/\/$/, "");
+
+  function show(rows, at, source) {
+    body.replaceChildren(...sortRows(rows).map((r) => rowEl(d, r, origin)));
+    const scored = rows.filter((r) => r.score !== null);
+    d.getElementById("k-scored").textContent = `${scored.length} of ${rows.length}`;
+    d.getElementById("k-holding").textContent = String(scored.filter((r) => r.score >= 90).length);
+    const weakest = sortRows(scored)[0];
+    d.getElementById("k-weakest").textContent = weakest ? `${weakest.symbol} (${weakest.score})` : "–";
+    const deep = [...rows].filter((r) => r.token?.reserveUsd).sort((a, b) => b.token.reserveUsd - a.token.reserveUsd)[0];
+    d.getElementById("k-deepest").textContent = deep ? `${deep.symbol} ${usd(deep.token.reserveUsd)}` : "–";
+    noteBox.value = buildNote(rows, at);
+    const time = `${new Date(at).toISOString().slice(11, 16)} UTC`;
+    status.textContent = source === "snapshot"
+      ? `Updated ${time} by the hourly check. Prices are hourly closes on Solana DEXs for the last 7 days. Press Refresh for a live read.`
+      : `Updated ${time}. Prices are hourly closes on Solana DEXs for the last 7 days.`;
+    status.className = "status";
+  }
 
   async function run() {
     status.textContent = "Reading prices…";
@@ -111,19 +143,10 @@ export async function start(d, w, { api = httpApi(), now = () => Date.now() } = 
     try {
       const at = now();
       const onProgress = (done, total) => {
-        status.textContent = `Reading prices… ${done} of ${total} coins. The free data source allows about 30 calls a minute, so this takes around half a minute.`;
+        status.textContent = `Reading prices live… ${done} of ${total} coins. The free data source allows only a few calls a minute, so this can take a minute.`;
       };
       const { rows } = await loadBoard(api, { now: at, onProgress });
-      body.replaceChildren(...sortRows(rows).map((r) => rowEl(d, r, origin)));
-      const scored = rows.filter((r) => r.score !== null);
-      d.getElementById("k-scored").textContent = `${scored.length} of ${rows.length}`;
-      d.getElementById("k-holding").textContent = String(scored.filter((r) => r.score >= 90).length);
-      const weakest = sortRows(scored)[0];
-      d.getElementById("k-weakest").textContent = weakest ? `${weakest.symbol} (${weakest.score})` : "–";
-      const deep = [...rows].filter((r) => r.token?.reserveUsd).sort((a, b) => b.token.reserveUsd - a.token.reserveUsd)[0];
-      d.getElementById("k-deepest").textContent = deep ? `${deep.symbol} ${usd(deep.token.reserveUsd)}` : "–";
-      noteBox.value = buildNote(rows, at);
-      status.textContent = `Updated ${new Date(at).toISOString().slice(11, 16)} UTC. Prices are hourly closes on Solana DEXs for the last 7 days.`;
+      show(rows, at, "live");
     } catch (e) {
       status.textContent = `Couldn't load prices: ${e.message}`;
       status.className = "status error";
@@ -142,11 +165,13 @@ export async function start(d, w, { api = httpApi(), now = () => Date.now() } = 
     }
     w.setTimeout(() => (b.textContent = "Copy note"), 2000);
   });
-  await run();
+  const snap = await loadSnapshot();
+  if (snap) show(snap.rows, snap.at, "snapshot");
+  else await run();
 }
 
 /** embed.html?mint=<mint>: one coin as a small badge. */
-export async function startEmbed(d, w, { api = httpApi(), now = () => Date.now() } = {}) {
+export async function startEmbed(d, w, { api = httpApi(), now = () => Date.now(), loadSnapshot = () => readSnapshot(w) } = {}) {
   const box = d.getElementById("badge");
   const mint = new URL(w.location.href).searchParams.get("mint");
   const stable = STABLES.find((s) => s.mint === mint);
@@ -155,9 +180,12 @@ export async function startEmbed(d, w, { api = httpApi(), now = () => Date.now()
     return;
   }
   try {
-    const at = now();
-    const tokens = readTokens(await api.cg(`onchain/networks/solana/tokens/multi/${mint}`, { include: "top_pools" }));
-    const r = await loadRow(api, stable, tokens[mint], at);
+    const snap = await loadSnapshot();
+    let r = snap?.rows.find((x) => x.mint === mint);
+    if (!r) {
+      const tokens = readTokens(await api.cg(`onchain/networks/solana/tokens/multi/${mint}`, { include: "top_pools" }));
+      r = await loadRow(api, stable, tokens[mint], now());
+    }
     const s = r.stats;
     box.replaceChildren(
       el(d, "div", { class: "b-head" }, el(d, "strong", { text: r.symbol }), el(d, "span", { class: `grade ${gradeClass(r)}`, text: r.score === null ? r.grade : `${r.score} · ${r.grade}` })),

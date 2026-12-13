@@ -78,7 +78,9 @@ Environment variables:
 
 ## Run it on a static host (no server, no keys)
 
-The page also works as plain files, for example on GitHub Pages. When the host has no `/api` functions, `src/direct.js` sends the same read-only calls straight from the browser to Coingecko's public on-chain API (GeckoTerminal), api.coingecko.com, Solana's public RPC. No key is needed, and nothing is signed or sent. To try it locally: `npx serve .` and open the printed address.
+The page also works as plain files, for example on GitHub Pages (the live link above). When the host has no `/api` functions, `src/direct.js` sends the same read-only calls straight from the browser to Coingecko's public on-chain API (GeckoTerminal) and api.coingecko.com. Token supply comes from Jupiter's keyless token API, since Solana's public RPC refuses browser calls. No key is needed, and nothing is signed or sent. To try it locally: `npx serve .` and open the printed address.
+
+The keyless on-chain API allows only a few calls a minute per visitor, and a full read takes about a dozen, so the keyless page spaces its calls out and takes about a minute to fill. If a `data/board.json` saved within the last 3 hours sits next to the page, the page opens from it at once, and Refresh still does a live read.
 
 ## Deploy
 

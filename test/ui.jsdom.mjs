@@ -29,7 +29,7 @@ const NOW = () => Date.parse("2026-12-11T18:10:00Z");
   assert(rows[1].querySelector("svg.spark path.line")?.getAttribute("d").startsWith("M0.0,"), "PYUSD has a sparkline");
   assert(rows[1].querySelector("svg.spark rect.band"), "sparkline has the ±0.5% band");
   const usdc = rows.find((r) => r.querySelector(".sym").textContent === "USDC");
-  assert(/Too thin to judge/.test(usdc.textContent), "USDC without candles is unscored");
+  assert(/Couldn.t load, press Refresh/.test(usdc.textContent), "USDC whose history failed asks for a refresh");
   assert(/Skipped Stellar \/ USDC: paired with a volatile token, claims more liquidity than the token has, less than a week old/.test(usdc.textContent), "fake USDC pools explained");
   assert(/Price history failed/.test(usdc.textContent), "USDC error shown");
   assert(/embed\.html\?mint=EPjF/.test(usdc.textContent), "badge snippet shown");
@@ -64,4 +64,24 @@ const NOW = () => Date.parse("2026-12-11T18:10:00Z");
   const dom2 = new JSDOM(strip("embed.html"), { url: "https://pegwatch.example/embed.html?mint=nope" });
   await startEmbed(dom2.window.document, dom2.window, { api: fixtureApi(), now: NOW });
   assert(/Unknown stablecoin/.test(dom2.window.document.getElementById("badge").textContent), "unknown mint handled");
+}
+
+{
+  // Opens from the hourly snapshot without calling the API.
+  const live = fixtureApi();
+  const { loadBoard } = await import(pathToFileURL(dir + "/src/load.js"));
+  const snap = JSON.parse(JSON.stringify(await loadBoard(live, { now: NOW() })));
+  const dom = new JSDOM(strip("index.html"), { url: "https://pegwatch.example/", pretendToBeVisual: true });
+  const { document: d, window: w } = dom.window;
+  let calls = 0;
+  const api = { cg: async () => { calls++; throw new Error("no"); }, rpc: async () => { calls++; throw new Error("no"); } };
+  await start(d, w, { api, now: NOW, loadSnapshot: async () => snap });
+  assert(d.querySelectorAll("#rows tr").length === 7, "snapshot: 7 rows");
+  assert(calls === 0, "snapshot: no API calls");
+  assert(/hourly check/.test(d.getElementById("status").textContent), "snapshot: status says hourly check");
+  const { readSnapshot } = await import(pathToFileURL(dir + "/src/app.js"));
+  const old = { location: { href: "https://x.example/" }, fetch: async () => new Response(JSON.stringify({ at: 0, rows: [] })) };
+  assert((await readSnapshot(old, NOW())) === null, "snapshot: stale file ignored");
+  const fresh = { location: { href: "https://x.example/" }, fetch: async () => new Response(JSON.stringify({ at: NOW(), rows: [] })) };
+  assert((await readSnapshot(fresh, NOW()))?.rows.length === 0, "snapshot: fresh file read");
 }
