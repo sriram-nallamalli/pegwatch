@@ -1,0 +1,13 @@
+{
+  "name": "pegwatch",
+  "version": "1.0.0",
+  "description": "Is every Solana stablecoin holding its dollar? Hourly DEX peg scores from Coingecko data, with a daily note you can share.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node server.js",
+    "test": "node --test test/*.test.js"
+  }
+}

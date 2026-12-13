@@ -1,0 +1,11 @@
+{
+ "usd-coin": {
+  "usd": 0.9998
+ },
+ "paypal-usd": {
+  "usd": 0.9996
+ },
+ "ethena-usde": {
+  "usd": 1.0004
+ }
+}

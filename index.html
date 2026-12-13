@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peg Watch: is every Solana stablecoin holding its dollar?</title>
+  <meta name="description" content="Hourly peg scores for USD stablecoins on Solana DEXs, from Coingecko on-chain data, with a daily note you can share.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./">Peg Watch</a>
+    <span class="tag">Solana stablecoins, checked every hour</span>
+  </header>
+  <main>
+    <h1>Is every Solana stablecoin holding its dollar?</h1>
+    <p class="lead">Seven USD stablecoins, their last 7 days of hourly prices on Solana DEXs, and a score out of 100. Hours with under $1,000 traded are counted as thin and kept out of the score, so one tiny trade can't fake a depeg.</p>
+
+    <section class="kpis" aria-label="Summary">
+      <div><span class="k" id="k-scored">–</span><span class="l">coins with enough trading to score</span></div>
+      <div><span class="k" id="k-holding">–</span><span class="l">holding (score 90+)</span></div>
+      <div><span class="k" id="k-weakest">–</span><span class="l">weakest this week</span></div>
+      <div><span class="k" id="k-deepest">–</span><span class="l">deepest DEX liquidity</span></div>
+    </section>
+
+    <p id="status" class="status" role="status">Loading…</p>
+    <button id="refresh" type="button">Refresh</button>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Coin</th>
+            <th scope="col">Peg score</th>
+            <th scope="col">Last DEX price</th>
+            <th scope="col">Global price</th>
+            <th scope="col">Worst traded hour</th>
+            <th scope="col">Hours off ±0.5%</th>
+            <th scope="col">Thin hours</th>
+            <th scope="col">DEX liquidity</th>
+            <th scope="col">Supply on Solana</th>
+            <th scope="col">7 days</th>
+            <th scope="col"></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <section class="note">
+      <h2>Today's note</h2>
+      <p>Written from the numbers above, with nothing added. Paste it into a post or a newsletter.</p>
+      <textarea id="note" rows="8" readonly></textarea>
+      <button id="copy-note" type="button">Copy note</button>
+    </section>
+
+    <section class="how">
+      <h2>How the score works</h2>
+      <ul>
+        <li>Start at 100.</li>
+        <li>Lose up to 40 for the worst hourly close with real trading. A 2% miss loses all 40.</li>
+        <li>Lose up to 40 for the share of traded hours that closed outside $0.995 to $1.005.</li>
+        <li>Lose 20 if the coin has under $1M of DEX liquidity on Solana, or 10 if under $10M.</li>
+        <li>No score if fewer than 24 hours in the week had real trading.</li>
+      </ul>
+      <p>Prices come from one pool per coin: the deepest pool that trades against SOL or another stablecoin, is at least a week old, and doesn't claim more liquidity than the coin has across all of Solana. The top pool by volume isn't always real, so it is checked first.</p>
+    </section>
+  </main>
+  <footer>
+    Data from <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a> and Solana RPC. Not financial advice.
+  </footer>
+  <script type="module">
+    import { start } from "./src/app.js";
+    start(document, window);
+  </script>
+</body>
+</html>
