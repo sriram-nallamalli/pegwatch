@@ -47,6 +47,9 @@ export async function loadRow(api, stable, token, now) {
   }
   row.score = pegScore(row.stats, token.reserveUsd);
   row.grade = grade(row.score);
+  if (row.score === null && row.errors.some((e) => /^(Pool list|Price history) failed/.test(e))) {
+    row.grade = "Couldn't load, press Refresh";
+  }
   return row;
 }
 
